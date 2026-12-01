@@ -740,7 +740,7 @@ cur.rad=radLvl(cur);if(!cur.sat){lander.position.set(Y.x-6,H(Y.x-6,Y.z+4)-.1,Y.z
 st.mis=build(k);st.mis.forEach(function(m){m.ok=false;if(m.x!==undefined)addMk(m)});
 $('ms').style.display='block';$('cmpb').style.display='block';if(TOUCH)$('acts').style.display='flex';renderMis();XT.landed();loadout()}
 function renderMis(){var all=st.mis.every(function(m){return m.ok});
-$('ms').innerHTML='<b>Field notebook'+(st.done?' · transmitted':SV.done[st.key]?' · surveyed before':'')+'</b>'+st.mis.map(function(m){return'<div class="mi'+(m.ok?' ok':'')+'"><i>'+(m.ok?'✓':'○')+'</i><span>'+m.t+'<small>'+m.d+'</small>'+'</span></div>'}).join('')+(all&&!cur.sat&&!st.done?'<div class="mi go"><i>➜</i><span>Return to the lander to transmit your report</span></div>':'')+'<div id="nav"></div>';XT.ms()}
+$('ms').innerHTML='<b>Field notebook'+(st.done?' · transmitted':SV.done[st.key]?' · surveyed before':'')+'</b>'+st.mis.map(function(m){return'<div class="mi'+(m.ok?' ok':'')+'"><i>'+(m.ok?'✓':'○')+'</i><span>'+m.t+'<small>'+m.d+'</small>'+(m.b?'<small class="bd">☠ '+m.b+'</small>':'')+'</span></div>'}).join('')+(all&&!cur.sat&&!st.done?'<div class="mi go"><i>➜</i><span>Return to the lander to transmit your report</span></div>':'')+'<div id="nav"></div>';XT.ms()}
 function hap(k){if(window.WWhaptic)return WWhaptic(k);if(TOUCH&&navigator.vibrate)try{navigator.vibrate(k==='heavy'?60:25)}catch(e){}}
 function complete(m,msg){if(m.ok)return;m.ok=true;XT.obj(m);hap('success');MK.forEach(function(k){if(k.ms===m){k.b.visible=k.r.visible=false}});renderMis();au.chime();showT('Objective complete',m.t+(msg?'. '+msg:''));if(cur.sat&&st.mis.every(function(x){return x.ok}))finish()}
 function finish(){if(st.done)return;st.done=true;var before=snapshot();SV.done[st.key]=1;save();var after=snapshot(),nw=after.filter(function(x){return before.indexOf(x)<0});renderMis();refresh();
@@ -1218,13 +1218,13 @@ function scan(){if(!LF)return false;var best=null,bd=1e9;LF.ents.forEach(functio
 
 /* ---------- field survey: measure the world with instruments ---------- */
 var TOOLS=[['temp','Thermometer',3],['pres','Barometer',2],['air','Spectrometer',4],['rad','Dosimeter',5]],TM=null,airT=0;
-D.body.insertAdjacentHTML('beforeend','<div id="tools"></div><div id="meas"><div class="mh"><b id="msT"></b><span id="msM"></span></div><canvas id="msC"></canvas><div class="kp" id="msK"></div><div class="mb"><i id="msF"></i></div><small id="msS"></small></div>');
+D.body.insertAdjacentHTML('beforeend','<div id="tools"></div><div id="meas"><div class="mh"><b id="msT"></b><span id="msM"></span></div><canvas id="msC"></canvas><div class="kp" id="msK"></div><div class="mb"><i id="msF"></i></div><small id="msS"></small><p id="msB"></p></div>');
 var tcss=D.createElement('style');tcss.textContent=['#tools{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));display:none;gap:6px;z-index:2}',
 '#tools button{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.62);color:#f2f2f2;border:1px solid #3a3a3a;border-radius:2px;padding:8px 10px;cursor:pointer;pointer-events:auto}#tools button.ok{border-color:#9be3ae;color:#9be3ae}#tools button.on{border-color:#fff;background:rgba(255,255,255,.12)}#tools button i{font-style:normal;opacity:.55;margin-right:5px}',
 '#meas{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:3;display:none;background:rgba(0,0,0,.84);border:1px solid #f2f2f2;border-radius:2px;padding:10px 12px 9px;width:min(340px,88vw);text-align:left}',
 '#meas .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid #3a3a3a;padding-bottom:6px;margin-bottom:6px}#meas b{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}#meas .mh span{font:400 10px var(--mono);color:#8a8a8a;letter-spacing:.04em;text-transform:uppercase}',
 '#meas canvas{display:block;width:100%;height:118px;background:#050505;border:1px solid #222}#meas .kp{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px}#meas .kp div{font:400 10px var(--mono);color:#8a8a8a;text-transform:uppercase;letter-spacing:.04em;line-height:1.25}#meas .kp div b{display:block;font:500 15px var(--mono);color:#fff;letter-spacing:0;text-transform:none}',
-'#meas .mb{height:2px;background:#333;margin:8px 0 5px}#meas .mb i{display:block;height:100%;width:0;background:#f2f2f2}#meas small{font:400 10px var(--mono);color:#9a9a9a;letter-spacing:.04em;text-transform:uppercase}#meas.done{border-color:#9be3ae}#meas.done .mb i{background:#9be3ae}',
+'#meas .mb{height:2px;background:#333;margin:8px 0 5px}#meas .mb i{display:block;height:100%;width:0;background:#f2f2f2}#meas small{font:400 10px var(--mono);color:#9a9a9a;letter-spacing:.04em;text-transform:uppercase}#meas.done{border-color:#9be3ae}#meas p{display:none;margin:8px 0 0;padding:6px 8px;border-left:2px solid #fc3d21;background:rgba(252,61,33,.08);font:400 11.5px/1.4 var(--sans,Inter,sans-serif);color:#f2f2f2;animation:msb .5s ease-out}#meas p:before{content:"Unprotected human · ";display:block;font:500 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fc3d21;margin-bottom:2px}@keyframes msb{from{opacity:0;transform:translateY(4px)}}.mi small.bd{color:#ff8a73;opacity:.9}#meas.done .mb i{background:#9be3ae}',
 '@media (max-height:520px){#tools{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}#tools button{padding:6px 8px;font-size:10px}#tools button span{display:none}#tools button i{opacity:1;margin:0}}',
 '@media (orientation:portrait) and (max-width:600px){#tools{bottom:auto;top:calc(96px + env(safe-area-inset-top,0px));left:8px;transform:none;flex-wrap:wrap;max-width:62vw}#tools button span{display:none}#tools button i{opacity:1;margin:0}#tools button:after{content:attr(data-s)}}'].join('');D.head.appendChild(tcss);
 function nextTool(){for(var i=0;i<TOOLS.length;i++){var m=mis(TOOLS[i][0]);if(m&&!m.ok)return i}return -1}
@@ -1242,6 +1242,53 @@ function gasMix(gs){var out=[],t=String(gs||''),guess=/guess|hint|possibly/.test
 function doseOf(){var c=cur,n=c.n;if(n==='Earth')return[.0066,'measured'];if(n==='Moon')return[1.37,'Chang\'e 4, 2020'];if(n==='Mars')return[.67,'Curiosity RAD'];if(n==='Venus'||n==='Titan')return[.01,'estimated: thick air shields'];if(n==='Mercury')return[2.5,'estimated'];
  var l=c.rad||0;return[[.012,1.1,35][l],'estimated']}
 function boilC(pa){if(pa<611.657)return null;return 1/(1/373.15-8.314*Math.log(pa/101325)/40660)-273.15}
+/* what this reading would do to an unprotected human */
+function body(ty,v){var c=cur,P=c.p,gs=String(c.gas||'');
+ if(ty==='temp'){
+  if(v>1500)return'You flash to vapour before the scream leaves your lungs. The rock around you is liquid; so, briefly, are you.';
+  if(v>700)return'Instant cremation. Crematoria run at about 900 °C: in under an hour you\'re a heap of ash and a few stubborn teeth.';
+  if(v>300)return'Skin chars black in seconds and your eyeballs boil in their sockets. Well-done before you hit the ground.';
+  if(v>100)return'Your sweat boils on your skin. Third-degree burns in seconds; your blood starts to cook within minutes.';
+  if(v>50)return'Heatstroke speedrun: you sweat litres, your brain overheats and your proteins scramble like an egg within the hour.';
+  if(v>35)return'Your body can\'t dump heat fast enough. Without shade and water you\'re in serious trouble within hours.';
+  if(v>-10)return'Shirt-sleeve weather, give or take a jacket. The one number here that isn\'t trying to kill you.';
+  if(P<1e-6)return'In vacuum, heat leaves slowly: you\'ll suffocate long before you freeze. They\'ll find you later, freeze-dried like astronaut ice cream.';
+  if(v>-60)return'Frostbite takes your fingers, nose and ears in minutes. Hypothermia tucks you in for good within the hour.';
+  if(v>-150)return'Your fingers freeze solid and snap like breadsticks. Eyeballs ice over. A statue in minutes.';
+  return'Cryogenic. Skin goes glass-brittle on contact and your first breath freezes your lungs from the inside.'}
+ if(ty==='pres'){
+  if(v<1e-6)return'Vacuum. Your spit and tears boil at body temperature, your skin swells like a balloon and the air rips out of your lungs. Out cold in 15 s, dead in about 2 minutes.';
+  if(v<.063)return'Below the Armstrong limit (0.063 bar): water boils at 37 °C here, so your saliva, tears and lung lining fizz away. You puff up and pass out in about 15 s.';
+  if(v<.5)return'Thinner than the top of Everest. Lips turn blue, your head pounds, then your brain quietly switches off.';
+  if(v<2)return'Earth-like pressure. Your ears pop and that\'s about it.';
+  if(v<10)return'Like diving '+Math.round((v-1)*10)+' m deep: eardrums burst, sinuses scream, and the dense gas gets you drunk and then poisons you.';
+  if(v<150)return'Like being '+Math.round((v-1)*10)+' m underwater. Your lungs squeeze to the size of fists and your ribcage folds like a beer can.';
+  return'Deeper than any submarine has dived. You\'re compacted into a dense, damp paste. Closed-casket situation.'}
+ if(ty==='air'){
+  if(P<1e-6)return'Nothing to breathe. Hold your breath and your lungs tear; exhale and you have about 15 seconds of thinking left.';
+  if(c.br)return'Breathable. You could take the helmet off. Probably. Mostly.';
+  if(/rock vapor/.test(gs))return'You\'d be inhaling vaporised rock: your lungs get sandblasted, then glazed like pottery in a kiln.';
+  var mx=gasMix(gs).g,top=mx.slice().sort(function(a,b){return b[1]-a[1]})[0]||['',0],acid=/SO₂/.test(gs);
+  if(top[0]==='CO₂'&&top[1]>.5)return'One gulp of near-pure CO₂ and your blood turns acidic: black-out in seconds, dead in minutes.'+(acid?' The sulfuric-acid haze dissolves your airways as a bonus.':'');
+  if(top[0]==='H₂'||top[0]==='He')return'No oxygen at all. You\'d sound like a cartoon chipmunk for the few seconds before you pass out.';
+  if(top[0]==='N₂'||top[0]==='CH₄')return'Zero oxygen. Two breaths and you drop without warning; it doesn\'t even hurt. That\'s the scary part.';
+  if(top[0]==='H₂O')return'Superheated steam instead of air. You\'d be poached from the lungs outward.';
+  return'No free oxygen. You pass out within a minute and nobody hears you gasp.'}
+ if(ty==='rad'){
+  if(v<.05)return'Background level. Your cells won\'t even notice.';
+  if(v<5)return'Like a chest CT every few days. Nothing dramatic today, but cancer odds and cataracts creep up with every week you stay.';
+  if(v<50)return'Your whole career dose in about '+Math.round(600/v)+' days. After that: nausea, hair falling out in clumps, bleeding gums.';
+  if(v<1000)return'Radiation sickness within days: you vomit, your hair comes out in fistfuls and your gut lining sloughs off.';
+  return'Lethal in hours. Skin blisters and peels away and your bone marrow dies. Your Geiger counter screams for you.'}
+ if(ty==='grav'){var r=v/9.81;
+  if(r<.3)return'You bounce like a kangaroo. Stay a few months and your bones turn brittle and your muscles melt away like candle wax.';
+  if(r<.8)return'Featherweight. Long stays thin your bones and puff up your face as blood drifts to your head.';
+  if(r<1.3)return'Home gravity. Your knees thank you.';
+  if(r<2.5)return'Every step is a squat carrying a second you. Your heart strains and your spine compresses by evening.';
+  if(r<5)return'Like a fighter-jet turn that never ends: blood drains from your brain, you grey out, then black out.';
+  return'You can\'t lift your head. Blood pools in your legs and your ribs can\'t rise to breathe: death by your own weight.'}
+ return''}
+function showBody(ty,v){var t=body(ty,v),e=$x('msB');e.textContent=t;e.style.display=t?'block':'none';return t}
 function setupTool(T){var c=cur,ty=T[0],tg={};
  if(ty==='temp'){tg.v=nz(c.t+273.15,.008)-273.15;tg.start=21}
  if(ty==='pres'){tg.p=c.p<1e-6?c.p:nz(c.p,.015)}
@@ -1280,7 +1327,7 @@ function drawTool(T,tm,p,done){var g=msCtx(),W=g.canvas.width,H=g.canvas.height,
 function tool(i){if(!cur||cur.sat||paused||Y.intro)return;var T=TOOLS[i];if(!T)return;var m=mis(T[0]);
  if(TM&&!TM.hold){if(TM.i===i){TM=null;$x('meas').style.display='none';toolsUI();return}}
  var MOD={temp:'PT100 thermistor probe',pres:'Capacitive barometer',air:'IR spectrometer 0.5–5 µm',rad:'Geiger–Müller counter'};
- TM={i:i,t:0,dur:T[2],x:Y.x,z:Y.z,m:m,tg:setupTool(T)};$x('meas').classList.remove('done');$x('msT').textContent=T[1];$x('msM').textContent=MOD[T[0]];$x('msS').textContent='Hold still';$x('meas').style.display='block';MSC=null;au.beep(520,.06);toolsUI()}
+ TM={i:i,t:0,dur:T[2],x:Y.x,z:Y.z,m:m,tg:setupTool(T)};$x('meas').classList.remove('done');$x('msB').style.display='none';$x('msT').textContent=T[1];$x('msM').textContent=MOD[T[0]];$x('msS').textContent='Hold still';$x('meas').style.display='block';MSC=null;au.beep(520,.06);toolsUI()}
 function nz(v,f){return v*(1+(Math.random()-.5)*2*f)}
 function fmtP(p){return p<1e-6?'< 0.000001 bar (vacuum)':p<.01?(p*1e5).toFixed(p<1e-3?3:1)+' Pa':p<10?p.toFixed(3)+' bar':Math.round(p)+' bar'}
 function readTool(ty,tm){var c=cur,tg=tm.tg;st.mv=st.mv||{};
@@ -1295,16 +1342,16 @@ function toolTick(dt){var bar=$x('tools'),on=!!(cur&&!cur.sat&&$x('menu').classL
  if(TM.gacc){return}
  var moved=Math.hypot(Y.x-TM.x,Y.z-TM.z);if(moved>1.5||!Y.on){TM.t=Math.max(0,TM.t-dt*2);$x('msS').textContent='Hold still to read';TM.x=Y.x;TM.z=Y.z}else{TM.t+=dt;$x('msS').textContent='Acquiring · '+(TM.dur-TM.t).toFixed(1)+' s'}
  TM.lastdt=dt;drawAcc+=dt;if(drawAcc>.033){drawAcc=0;drawTool(T,TM,Math.min(1,TM.t/TM.dur),false)}
- $x('msF').style.width=Math.min(100,TM.t/TM.dur*100)+'%';if(TM.t>=TM.dur){var ty=T[0],r=readTool(ty,TM),m=TM.m;drawTool(T,TM,1,true);$x('meas').classList.add('done');$x('msS').textContent='Reading stable ✓ · saved to notebook';TM.hold=2.2;au.beep(990,.08);hap('light');
-  st.meas=st.meas||{};st.meas[ty]=r[1];if(m&&!m.ok){m.d=r[1];complete(m,r[0])}else showT(r[0],r[1]);rows();toolsUI()}}
+ $x('msF').style.width=Math.min(100,TM.t/TM.dur*100)+'%';if(TM.t>=TM.dur){var ty=T[0],r=readTool(ty,TM),m=TM.m;drawTool(T,TM,1,true);$x('meas').classList.add('done');$x('msS').textContent='Reading stable ✓ · saved to notebook';var bt=showBody(ty,ty==='rad'?TM.tg.d:TM.out);TM.hold=6;au.beep(990,.08);hap('light');
+  st.meas=st.meas||{};st.meas[ty]=r[1];st.body=st.body||{};st.body[ty]=bt;if(m&&!m.ok){m.d=r[1];m.b=bt;complete(m,r[0])}else showT(r[0],r[1]);rows();toolsUI()}}
 /* accelerometer: the jump plotted as a trajectory */
-function showJump(t,h,g){var T=['grav','Accelerometer'];TM={i:-1,t:0,dur:1,x:Y.x,z:Y.z,hold:3.2,gacc:1,tg:{}};$x('meas').classList.add('done');$x('msT').textContent='Accelerometer';$x('msM').textContent='Jump trajectory';$x('msF').style.width='100%';$x('msS').textContent='g measured · saved to notebook';$x('meas').style.display='block';MSC=null;
+function showJump(t,h,g){var T=['grav','Accelerometer'];TM={i:-1,t:0,dur:1,x:Y.x,z:Y.z,hold:6,gacc:1,tg:{}};$x('meas').classList.add('done');$x('msT').textContent='Accelerometer';$x('msM').textContent='Jump trajectory';$x('msF').style.width='100%';$x('msS').textContent='g measured · saved to notebook';$x('meas').style.display='block';MSC=null;
  var gx2=msCtx(),W=gx2.canvas.width,H=gx2.canvas.height,s2=DPR;grid(gx2,W,H);gx2.strokeStyle='#f2f2f2';gx2.lineWidth=1.6*s2;gx2.beginPath();for(var i=0;i<=60;i++){var tt=t*i/60,y=4*h*(tt/t)*(1-tt/t),X=8*s2+(W-16*s2)*i/60,Yv=H-10*s2-(y/h)*(H-28*s2);i?gx2.lineTo(X,Yv):gx2.moveTo(X,Yv)}gx2.stroke();
  gx2.fillStyle='#fc3d21';gx2.beginPath();gx2.arc(W/2,18*s2,3*s2,0,7);gx2.fill();gx2.fillStyle='#8a8a8a';gx2.font=(9*s2)+'px "DM Mono",monospace';gx2.fillText('APEX '+h.toFixed(2)+' m',W/2+6*s2,20*s2);gx2.fillText('g = 8h / t²',8*s2,H-2*s2);
- kp([['Flight time',t.toFixed(2)+' s'],['Apex height',h.toFixed(2)+' m'],['Gravity',g.toFixed(2)+' m/s²'],['70 kg astronaut weighs',Math.round(70*g/9.81)+' kg-force']])}
+ kp([['Flight time',t.toFixed(2)+' s'],['Apex height',h.toFixed(2)+' m'],['Gravity',g.toFixed(2)+' m/s²'],['70 kg astronaut weighs',Math.round(70*g/9.81)+' kg-force']]);showBody('grav',g)}
 function jumped(jh){if(!cur||cur.sat)return;var t=airT;airT=0;if(jh<.25||t<.3)return;var m=mis('grav');if(!m||m.ok)return;var g=8*jh/(t*t);if(!(Math.abs(g-cur.g)/cur.g<.25))g=nz(cur.g,.02);
- var r='Flight '+t.toFixed(2)+' s, height '+jh.toFixed(2)+' m → g = '+g.toFixed(2)+' m/s² ('+(g/9.81).toFixed(2)+' × Earth)';st.meas=st.meas||{};st.meas.grav=r;m.d=r;complete(m,'g = '+g.toFixed(2)+' m/s²');rows();if(!TM)showJump(t,jh,g)}
-function dropG(ta){var m=mis('grav');if(!m||m.ok||!ta)return;var g=2*1.45/(ta*ta);if(!(Math.abs(g-cur.g)/cur.g<.25))g=nz(cur.g,.02);var r='Hammer fell 1.45 m in '+ta.toFixed(2)+' s → g = '+g.toFixed(2)+' m/s²';st.meas=st.meas||{};st.meas.grav=r;m.d=r;complete(m,'g = '+g.toFixed(2)+' m/s²');rows()}
+ var r='Flight '+t.toFixed(2)+' s, height '+jh.toFixed(2)+' m → g = '+g.toFixed(2)+' m/s² ('+(g/9.81).toFixed(2)+' × Earth)';st.meas=st.meas||{};st.meas.grav=r;m.d=r;m.b=body('grav',g);complete(m,'g = '+g.toFixed(2)+' m/s²');rows();if(!TM)showJump(t,jh,g)}
+function dropG(ta){var m=mis('grav');if(!m||m.ok||!ta)return;var g=2*1.45/(ta*ta);if(!(Math.abs(g-cur.g)/cur.g<.25))g=nz(cur.g,.02);var r='Hammer fell 1.45 m in '+ta.toFixed(2)+' s → g = '+g.toFixed(2)+' m/s²';st.meas=st.meas||{};st.meas.grav=r;m.d=r;m.b=body('grav',g);complete(m,'g = '+g.toFixed(2)+' m/s²');rows()}
 var GEO={moon:'Lunar regolith: crushed anorthosite and glass beads from impacts (Apollo samples)',mercury:'Dark, carbon-rich and sulfur-rich crust (MESSENGER)',mars:'Basalt coated in iron-oxide dust: why Mars is red (Curiosity)',
  venus:'Basalt, like the rock analysed by the Venera 13 lander in 1982',titan:'Liquid methane and ethane, cold enough to stay liquid at −179 °C (Huygens, Cassini)',earth:'Sea water: about 3.5% salt'};
 function geo(){var k=st.key,a=cur.ts&&cur.ts.a,p=cur.ts&&cur.ts.p;if(GEO[k])return GEO[k];
